@@ -25,7 +25,29 @@ Download the [Desktop Extension](https://slipstream-api.keyq.io/download/latest/
 
 ### Claude Code (CLI)
 
-Add to your project's `.mcp.json`:
+Claude Code can use Slipstream's hosted connector directly, with no token and nothing
+to install:
+
+```bash
+claude mcp add --transport http slipstream https://slipstream-api.keyq.io/mcp
+```
+
+Then run `/mcp` in Claude Code and sign in to Slipstream. If the sign-in doesn't work, use the local bridge below.
+
+To use this local bridge instead, add it with the CLI. It's saved in your own Claude
+Code settings (`~/.claude.json`), not in the project:
+
+```bash
+claude mcp add slipstream --env SLIPSTREAM_TOKEN=pat_your_token_here -- npx -y @keyqinc/slipstream-mcp
+```
+
+Keep this order: the name, then `--env`, then `--` and the command. Everything after
+`--` is passed to `npx`, so an `--env` placed there never sets the token. Add
+`--scope user` before the name to use it in every project.
+
+If your team shares the project's `.mcp.json`, refer to an environment variable and set
+`SLIPSTREAM_TOKEN` on each person's machine. Claude Code fills in `${SLIPSTREAM_TOKEN}`
+when it starts the server:
 
 ```json
 {
@@ -34,31 +56,42 @@ Add to your project's `.mcp.json`:
       "command": "npx",
       "args": ["-y", "@keyqinc/slipstream-mcp"],
       "env": {
-        "SLIPSTREAM_TOKEN": "pat_your_token_here"
+        "SLIPSTREAM_TOKEN": "${SLIPSTREAM_TOKEN}"
       }
     }
   }
 }
 ```
 
-Or add via CLI:
+> **Never put the token itself in `.mcp.json`.** It's a project file that gets committed
+> and shared.
+
+### Codex CLI
 
 ```bash
-claude mcp add slipstream -- npx -y @keyqinc/slipstream-mcp -e SLIPSTREAM_TOKEN=pat_your_token_here
+codex mcp add slipstream --env SLIPSTREAM_TOKEN=pat_your_token_here -- npx -y @keyqinc/slipstream-mcp
 ```
+
+This writes to your own `~/.codex/config.toml`, not the project.
 
 ### Getting Your API Token
 
 1. Sign up at [slipstream.keyq.io](https://slipstream.keyq.io/signup)
-2. Go to [Settings → API Tokens](https://slipstream.keyq.io/settings)
-3. Create a token and copy the `pat_...` value
+2. Go to [Settings → API tokens](https://slipstream.keyq.io/cockpit?tab=settings)
+3. Create a token for the assistant and copy the `pat_...` value (it's shown once). Keep it to what the assistant needs:
+   - **one org**, not all your orgs
+   - **only the capabilities it needs** (with none ticked, it can list and read devices but not run commands)
+   - **an expiry** (30, 90 or 365 days, or Never; avoid Never for an assistant)
+   - **Ask before running** (every plan, including Free), so each command waits for you to approve it in Slipstream
 
-### Enabling Command Execution
+A list-only token, or one limited to a `secops:` tag, is for REST scripts: MCP refuses both.
 
-Remote command execution requires explicit permission:
+### Command Execution Permission
 
-1. Go to [Team](https://slipstream.keyq.io/team) → click your user → Permissions
-2. Enable **Remote Command Execution** (`exec:command`)
+Owners and admins of an org can already run commands there. A **member** needs an owner
+or admin to grant it: [Team](https://slipstream.keyq.io/cockpit?tab=team) → the member →
+Permissions → enable **Remote Command Execution** (`exec:command`). A token never does
+more than its user may.
 
 ## Tools
 
@@ -126,11 +159,13 @@ View recent command executions on a device.
 
 ## Security
 
-- **Permission-gated**: `exec:command` permission required (not granted by default)
+- **Permission-gated**: commands need `exec:command` (owners and admins have it; members only when granted)
+- **Scoped tokens**: a token reaches only its org and capabilities, and never more than its user may
+- **Ask before running**: optionally, each command waits for a person to approve it
 - **Audit logged**: Every command logged with user, device, command text, and result
 - **Rate limited**: 60 commands/minute per device
 - **Timeout enforced**: 30-second max execution time
-- **Output capped**: 1MB per stream (stdout/stderr)
+- **Output capped**: per stream (stdout, stderr), 64 KB on Free and 1 MB on Pro and above
 - **Dangerous command detection**: Flags destructive commands (rm -rf, DROP TABLE, shutdown, etc.)
 - **Credential isolation**: Agent strips sensitive env vars from command environment
 - **Revocable tokens**: Personal API tokens can be revoked instantly from the dashboard
