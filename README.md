@@ -32,7 +32,7 @@ to install:
 claude mcp add --transport http slipstream https://slipstream-api.keyq.io/mcp
 ```
 
-Then run `/mcp` in Claude Code and sign in to Slipstream.
+Then run `/mcp` in Claude Code and sign in to Slipstream. If the sign-in doesn't work, use the local bridge below.
 
 To use this local bridge instead, add it with the CLI. It's saved in your own Claude
 Code settings (`~/.claude.json`), not in the project:
@@ -81,7 +81,7 @@ This writes to your own `~/.codex/config.toml`, not the project.
 3. Create a token for the assistant and copy the `pat_...` value (it's shown once). Keep it to what the assistant needs:
    - **one org**, not all your orgs
    - **only the capabilities it needs** (with none ticked, it can list and read devices but not run commands)
-   - **an expiry** (30, 90 or 365 days)
+   - **an expiry** (30, 90 or 365 days, or Never; avoid Never for an assistant)
    - **Ask before running** (every plan, including Free), so each command waits for you to approve it in Slipstream
 
 A list-only token, or one limited to a `secops:` tag, is for REST scripts: MCP refuses both.
